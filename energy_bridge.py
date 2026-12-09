@@ -43,9 +43,62 @@ from power import make_power
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def _strip_json_extras(text):
+    """Drop // and # comments and trailing commas, which hand-edited config
+    files often pick up. Text inside strings is left alone, and newlines are
+    kept so line numbers in error messages still match the file."""
+    out = []
+    i, n = 0, len(text)
+    in_str = False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                in_str = False
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+        elif c == "#" or text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        elif c in "}]":
+            # Remove a comma left dangling before this closing bracket.
+            k = len(out) - 1
+            while k >= 0 and out[k] in " \t\r\n":
+                k -= 1
+            if k >= 0 and out[k] == ",":
+                del out[k]
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def load_json(path):
-    with open(path) as f:
-        return json.load(f)
+    # Explicit UTF-8: Python 3.5 on the Pi otherwise uses the locale's encoding.
+    # utf-8-sig also skips a byte-order mark some editors add.
+    with open(path, encoding="utf-8-sig") as f:
+        text = f.read()
+    try:
+        return json.loads(_strip_json_extras(text))
+    except ValueError as e:
+        lineno = getattr(e, "lineno", None)
+        colno = getattr(e, "colno", None)
+        msg = "ERROR: {0} is not valid JSON: {1}".format(path, getattr(e, "msg", e))
+        if lineno:
+            lines = text.splitlines()
+            bad = lines[lineno - 1] if lineno <= len(lines) else ""
+            msg += "\n  line {0}: {1}\n  {2}^".format(
+                lineno, bad, " " * (len("line {0}: ".format(lineno)) + max(colno - 1, 0)))
+            msg += ("\n  Values must be plain JSON: numbers like 0.5 (not .5 or +5), "
+                    "true/false/null, and \"quoted strings\".")
+        raise SystemExit(msg)
 
 
 def fetch_json(url, timeout=2.0):
