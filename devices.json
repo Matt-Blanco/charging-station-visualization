@@ -1,0 +1,27 @@
+{
+  "_comment": "Lookup order: product type (ideviceinfo ProductType or Android model), then vendor:product USB id, then _default. Add your own devices here.",
+
+  "iPhone13,2": {
+    "name": "Apple iPhone 12",
+    "model": "A2172",
+    "capacity_mah": 2815,
+    "capacity_wh": 10.78,
+    "cell": "Li-ion 3.83V"
+  },
+
+  "05ac:12a8": {
+    "name": "Apple iPhone",
+    "model": null,
+    "capacity_mah": 2815,
+    "capacity_wh": 10.78,
+    "cell": "Li-ion 3.83V"
+  },
+
+  "_default": {
+    "name": null,
+    "model": null,
+    "capacity_mah": 3000,
+    "capacity_wh": 11.55,
+    "cell": "Li-ion 3.85V"
+  }
+}
