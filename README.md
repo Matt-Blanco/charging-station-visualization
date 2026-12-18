@@ -25,6 +25,7 @@ USB host ─────┘    ├─ AS5600 + USB monitors (background threads)
 | `energy_bridge.py` | Dashboard logic used by `usb-reading.py`: integrates energy, picks the plugged-in device, reads its battery, computes the projection. It can also run on its own against a separate reader's API on :8000 (that's how `--mock` works) |
 | `power.py` | Power to the USB load, estimated from crank RPM |
 | `battery.py` | Battery % from the phone: `ideviceinfo` (iPhone) or `adb` (Android) |
+| `device_log.py` | Writes a JSON log of each device charged, one new file per run in `logs/` |
 | `config.json` | Chart window, dropout threshold, power model, battery settings |
 | `devices.json` | Capacity / model / cell specs by iPhone ProductType or USB id |
 | `web/index.html`, `crank-monitor.css`, `crank-monitor.js` | The dashboard (plain HTML/CSS/JS, no build step) |
@@ -82,6 +83,34 @@ To test without the rig, run `./run.sh --mock`. It uses a simulated crank and a 
   Power and energy keep following the crank. The device clears only when the crank stops and the
   phone isn't connected.
 - `POST /api/session/reset` ends the session immediately.
+
+## Device log
+
+Every run (each `./run.sh`) starts a new file, `logs/devices-YYYYMMDD-HHMMSS.json`, and adds an
+entry each time a device is recognized over USB:
+
+```json
+{
+  "device": "Apple iPhone 12",
+  "usb_id": "05ac:12a8",
+  "started": "2026-12-18T14:02:11",
+  "ended": "2026-12-18T14:15:40",
+  "charged_seconds": 754.2,
+  "charged_for": "12:34",
+  "rpm": { "min": 41.2, "max": 96.8, "avg": 72.5 },
+  "energy_mwh": 151.3
+}
+```
+
+- **Charged for** counts time with the device attached and the crank at or above `idle_rpm`;
+  the RPM figures cover those same samples (`null` if the crank never turned).
+- **Dropouts don't split an entry.** If the same device (USB vendor, product and serial) comes
+  back within `device_log.rejoin_seconds` (default 5) of when it was last seen, its entry
+  carries on. After longer, or for a different device, a new entry starts.
+- The name improves once the battery has been read (e.g. "Apple iPhone" becomes
+  "Apple iPhone 12"), and the entry is updated to match.
+- The file is rewritten every few seconds while a device is attached, and once more on exit.
+  Change the folder with `device_log.folder` in `config.json`.
 
 ## Plugging in a phone
 

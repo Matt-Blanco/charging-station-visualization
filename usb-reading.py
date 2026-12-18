@@ -40,6 +40,7 @@ import argparse
 import collections
 import csv
 import os
+import signal
 import sys
 import threading
 import time
@@ -473,12 +474,16 @@ def main():
 
     print("Dashboard on http://localhost:{0}/  (Ctrl+C to stop)".format(args.port))
     print("Data API on  http://localhost:{0}/api/dashboard".format(args.port))
+    # run.sh stops us with SIGTERM: exit through the finally below so the
+    # device log gets its last few seconds written.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopping.")
     finally:
         server.server_close()
+        bridge.log.flush(force=True)
 
 
 if __name__ == "__main__":

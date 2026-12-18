@@ -31,5 +31,10 @@
     "simulated_start_percent": 42.0
   },
 
+  "device_log": {
+    "folder": "logs",
+    "rejoin_seconds": 5
+  },
+
   "usb_ignore_vendors": ["1d6b", "0424"]
 }

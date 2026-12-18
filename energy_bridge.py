@@ -28,6 +28,8 @@ import collections
 import json
 import mimetypes
 import os
+import signal
+import sys
 import threading
 import time
 
@@ -38,6 +40,7 @@ from urllib.request import urlopen
 
 import battery as battery_mod
 from power import make_power
+from device_log import DeviceLog, new_log_path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -148,6 +151,14 @@ class Bridge(object):
         self.sim_start = float(bcfg.get("simulated_start_percent", 42.0))
         self.ignore = set(v.lower() for v in cfg.get("usb_ignore_vendors", []))
 
+        # A new device log for every run of the program.
+        lcfg = cfg.get("device_log", {})
+        log_dir = lcfg.get("folder", "logs")
+        if not os.path.isabs(log_dir):
+            log_dir = os.path.join(HERE, log_dir)
+        self.log = DeviceLog(new_log_path(log_dir), lcfg.get("rejoin_seconds", 5))
+        print("Device log: " + self.log.path)
+
         # A session runs while the crank turns. It starts on the first sample at
         # or above idle_rpm and ends once the crank has been below it for
         # idle_seconds; then the clock and session energy reset to zero.
@@ -235,6 +246,8 @@ class Bridge(object):
                     self.batt = None
             # Unplugged while cranking (a dropout): keep showing the held device.
             self.device = dev
+            name = self._device_name(dev, self.batt) if dev is not None else None
+        self.log.seen(dev, name, dev and "{0}:{1}".format(dev["vendor_id"], dev["product_id"]))
 
     def poll_sensor(self):
         since = self.last_t or (time.time() - self.window)
@@ -246,6 +259,7 @@ class Bridge(object):
             p = self.power.read(rpm)
             new.append((s, rpm, p))
         with self.lock:
+            attached = self.device is not None
             for s, rpm, p in new:
                 if rpm >= self.idle_rpm:
                     if not self.active:
@@ -261,6 +275,8 @@ class Bridge(object):
                     self.total_mwh += e
                     if self.active:
                         self.energy_mwh += e
+                    if attached:
+                        self.log.sample(s["t"], rpm, dt, e, charging=rpm >= self.idle_rpm)
                 self.last_t = s["t"]
                 self.samples.append({"t": s["t"], "rpm": round(rpm, 2), "w": round(p["w"], 4)})
                 if p.get("reason") != self.last_power.get("reason"):
@@ -354,6 +370,7 @@ class Bridge(object):
                     self._batt_busy = True
             if due:
                 threading.Thread(target=self._safe_battery, daemon=True).start()
+            self.log.flush()
             time.sleep(poll)
 
     def _safe_battery(self):
@@ -375,6 +392,14 @@ class Bridge(object):
                 return self.devices[k]
         return self.devices.get("_default", {})
 
+    def _device_name(self, dev, batt):
+        """Best name for dev: devices.json, then the Android model, then USB strings."""
+        spec = self._spec(dev, batt and batt.get("product_type"))
+        android_model = batt and batt.get("source") == "adb" and batt.get("product_type")
+        return spec.get("name") or (android_model and "{0} {1}".format(
+            (dev.get("manufacturer") or "").title(), android_model).strip()) or " ".join(
+            x for x in (dev.get("manufacturer"), dev.get("product")) if x) or None
+
     def dashboard(self):
         now = time.time()
         with self.lock:
@@ -393,10 +418,7 @@ class Bridge(object):
 
         spec = self._spec(dev, batt and batt.get("product_type")) if dev is not None else {}
         cap_wh = float(spec.get("capacity_wh") or 0) or None
-        android_model = batt and batt.get("source") == "adb" and batt.get("product_type")
-        name = spec.get("name") or (android_model and "{0} {1}".format(
-            (dev.get("manufacturer") or "").title(), android_model).strip()) or (dev and " ".join(
-            x for x in (dev.get("manufacturer"), dev.get("product")) if x)) or None
+        name = self._device_name(dev, batt) if dev is not None else None
 
         # Battery level: last reported % plus energy delivered since, so the
         # bar moves between the phone's whole-percent updates.
@@ -558,12 +580,16 @@ def main():
     server = ThreadingHTTPServer((args.host, args.port), make_handler(bridge, args.web))
     print("Reading from {0}".format(cfg["reader_url"]))
     print("Dashboard on http://{0}:{1}/  (Ctrl+C to stop)".format(args.host, args.port))
+    # run.sh stops us with SIGTERM: exit through the finally below so the
+    # device log gets its last few seconds written.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopping.")
     finally:
         server.server_close()
+        bridge.log.flush(force=True)
 
 
 if __name__ == "__main__":
