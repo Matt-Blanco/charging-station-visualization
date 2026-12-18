@@ -22,7 +22,7 @@
       <div class="val"><span id="elapsed">00:00.0</span></div>
     </div>
   </section>
-  <div id="link" class="link" role="status" hidden></div>
+  <div id="link" class="alert alert-global" role="status" aria-live="polite" hidden></div>
 
   <div class="row">
     <figure class="fig fig-speed">
@@ -75,7 +75,7 @@
           <span style="top:262.5px">25</span><span style="top:348px">0 %</span>
         </div>
         <div class="batt-col">
-          <div class="batt">
+          <div id="batt" class="batt">
             <div id="batt-fill" class="batt-fill"></div>
             <div id="batt-proj" class="batt-proj hatch"></div>
             <div class="batt-grid"><span></span><span></span><span></span><span></span><span></span></div>
@@ -90,6 +90,7 @@
           </div>
         </div>
       </div>
+      <div id="phone-alert" class="alert" role="status" aria-live="polite" hidden></div>
     </figure>
   </div>
 
@@ -97,7 +98,7 @@
     <div class="panel panel-enc">
       <div class="lbl cap">Fig. 3&nbsp; Encoder Data</div>
       <div class="enc">
-        <svg viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Dial showing crank shaft angle">
+        <svg id="enc-dial" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Dial showing crank shaft angle">
           <circle cx="60" cy="60" r="54" fill="none" stroke="#EDE8DF" stroke-width="1.5"/>
           <circle cx="60" cy="60" r="46" fill="none" stroke="#3A3936" stroke-dasharray="1 5.03"/>
           <g stroke="#EDE8DF" stroke-width="1.5">
@@ -114,6 +115,7 @@
           <div><span class="muted">I²C&nbsp;&nbsp;</span><span id="i2c">—</span></div>
         </div>
       </div>
+      <div id="enc-alert" class="alert" role="status" aria-live="polite" hidden></div>
     </div>
 
     <div class="panel panel-table">

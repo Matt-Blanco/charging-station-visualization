@@ -46,7 +46,6 @@ body { color: var(--ink); font-family: 'Open Sans', sans-serif; font-size: 13px;
 .val { display: flex; align-items: baseline; gap: 6px; }
 .val > span:first-child { font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
 .unit { font-size: 12px; color: var(--muted); }
-.link { margin: 0 14px 6px; font-family: 'Space Mono', monospace; font-size: 12px; color: var(--warn); }
 
 /* Rows & figures */
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
@@ -104,6 +103,39 @@ svg { width: 100%; height: auto; display: block; }
 .enc-text { display: flex; flex-direction: column; gap: 4px; line-height: 1.5; font-family: 'Space Mono', monospace; font-size: 12px; }
 .kv { display: grid; grid-template-columns: 120px 1fr; row-gap: 5px; column-gap: 10px; text-align: right; padding-top: 8px; }
 .kv .k { color: var(--muted); text-align: left; }
+
+/* Alerts: sit under the figure they describe */
+.alert {
+  display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px 10px;
+  border: 1px solid rgba(242,139,130,.45); border-left: 3px solid var(--warn);
+  background: rgba(242,139,130,.07); font-size: 12px; line-height: 1.45;
+}
+.alert[hidden] { display: none; }
+.alert-icon { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.alert-icon svg { width: 16px; height: 16px; }
+.alert-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.alert-title { font-family: 'Space Grotesk', sans-serif; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; font-weight: 700; color: var(--warn); }
+.alert-detail { color: var(--ink); overflow-wrap: anywhere; }
+.alert-meta { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); }
+.alert code { font-family: 'Space Mono', monospace; font-size: 11px; padding: 0 4px; background: rgba(237,232,223,.1); white-space: nowrap; }
+/* Something the person has to do on the phone: not a fault, so calmer */
+.alert.action { border-color: rgba(237,232,223,.3); border-left-color: var(--ink); background: rgba(237,232,223,.05); }
+.alert.action .alert-title { color: var(--ink); }
+.alert.action .pulse { animation: pulse 1.6s ease-in-out infinite; transform-origin: 8px 8px; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .alert.action .pulse { animation: none; } }
+.alert.notice { border: 0; background: none; padding: 0; gap: 6px; align-items: flex-start; color: var(--muted); }
+.alert.notice .alert-icon, .alert.notice .alert-icon svg { width: 12px; height: 12px; margin: 0; }
+.alert.notice .alert-icon { margin-top: 3px; }
+.alert.notice .alert-meta { white-space: nowrap; }
+.alert.notice .spin { animation: spin 1.4s linear infinite; transform-origin: 8px 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .alert.notice .spin { animation: none; } }
+.alert-global { margin: 0 14px 6px; }
+.fig-batt .alert { margin-top: 4px; }
+.panel-enc .alert { max-width: 420px; }
+/* Figures whose data is missing or stale are dimmed */
+.stale { opacity: .4; transition: opacity .3s ease; }
 
 @media (max-width: 720px) {
   .readouts { width: 100%; }

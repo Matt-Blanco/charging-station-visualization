@@ -6,8 +6,7 @@ usb-reading.py stays as it is: it reads the AS5600 and scans USB, and serves
 /api/as5600/history and /api/usb on port 8000. This bridge polls those
 endpoints and adds what the dashboard needs on top:
 
-  - power delivered to the USB load (estimated from RPM, or measured by an
-    INA219 - see power.py)
+  - power delivered to the USB load (estimated from RPM - see power.py)
   - session energy (mWh) and elapsed time
   - the plugged-in device's identity and battery level (see battery.py)
   - the projected charge over the next N minutes at the recent mean power
@@ -241,12 +240,10 @@ class Bridge(object):
         since = self.last_t or (time.time() - self.window)
         samples = self.source.history(since)
         snap = self.source.sensor()
-        with self.lock:
-            attached = self.device is not None
         new = []
         for s in samples:
             rpm = abs(s.get("rpm") or 0.0)
-            p = self.power.read(rpm, attached)
+            p = self.power.read(rpm)
             new.append((s, rpm, p))
         with self.lock:
             for s, rpm, p in new:

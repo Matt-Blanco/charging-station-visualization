@@ -19,8 +19,7 @@
       "cutoff_rpm": 0,
       "vbus_nominal": 5.0,
       "max_w": 1.0
-    },
-    "ina219": { "i2c_bus": 1, "address": "0x40", "shunt_ohms": 0.1 }
+    }
   },
 
   "battery": {

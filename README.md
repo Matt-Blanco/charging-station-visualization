@@ -9,7 +9,7 @@ AS5600 (I²C) ─┐
               ├─ usb-reading.py  :8080
 USB host ─────┘    ├─ AS5600 + USB monitors (background threads)
                    ├─ energy_bridge.Bridge   power, energy, device, battery, projection
-                   │    ├─ power.py    W / V / mA  (RPM model or INA219)
+                   │    ├─ power.py    W / V / mA  (estimated from RPM)
                    │    └─ battery.py  phone battery % (ideviceinfo / adb)
                    └─ HTTP: /api/dashboard, raw /api/* endpoints, web/
                             │
@@ -23,7 +23,7 @@ USB host ─────┘    ├─ AS5600 + USB monitors (background threads)
 |---|---|
 | `usb-reading.py` | **The program you run on the Pi.** Reads the AS5600 and USB, and serves the dashboard page, `/api/dashboard` and the raw sensor/USB endpoints on :8080 |
 | `energy_bridge.py` | Dashboard logic used by `usb-reading.py`: integrates energy, picks the plugged-in device, reads its battery, computes the projection. It can also run on its own against a separate reader's API on :8000 (that's how `--mock` works) |
-| `power.py` | Power to the USB load: estimated from crank RPM, or measured with an optional INA219 |
+| `power.py` | Power to the USB load, estimated from crank RPM |
 | `battery.py` | Battery % from the phone: `ideviceinfo` (iPhone) or `adb` (Android) |
 | `config.json` | Chart window, dropout threshold, power model, battery settings |
 | `devices.json` | Capacity / model / cell specs by iPhone ProductType or USB id |
@@ -63,7 +63,7 @@ To test without the rig, run `./run.sh --mock`. It uses a simulated crank and a 
 | On screen | Source |
 |---|---|
 | Fig. 1 crank speed | `rpm` from `/api/as5600/history`, last 30 s |
-| Fig. 2 power | `power.py` for each sample; 0 W when no device is enumerated |
+| Fig. 2 power | `power.py` for each sample, from RPM only (it doesn't drop to 0 W when the phone briefly leaves USB) |
 | Fig. 3 encoder | `current.angle`, `total_revs`, `magnet`; the needle is interpolated between polls using RPM |
 | Fig. 4 battery | Last battery % the phone reported, plus the energy delivered since then, so the bar moves between whole-percent updates |
 | Hatched projection | Mean power over the window × 30 min × `charge_efficiency` ÷ battery Wh |
@@ -77,15 +77,16 @@ To test without the rig, run `./run.sh --mock`. It uses a simulated crank and a 
   below that for `idle_seconds` (default 3 s). Both settings are in `config.json`. While the
   crank is still, the two readouts are dimmed and read 0.
 - **The device stays on screen through dropouts.** If the phone disconnects while the crank is
-  still turning, its name, specs and battery stay up and Table A shows the state
-  **Dropout** in red until it reconnects. The device clears only when the crank stops and the
+  still turning, its name, specs and battery stay up, a quiet "Phone reconnecting…" line
+  appears under the battery and Table A shows the state **Dropout** until it reconnects.
+  Power and energy keep following the crank. The device clears only when the crank stops and the
   phone isn't connected.
 - `POST /api/session/reset` ends the session immediately.
 
 ## Plugging in a phone
 
-When a phone is plugged in, the dashboard starts pairing it straight away and the status
-line under the readouts says what to do on the phone:
+When a phone is plugged in, the dashboard starts pairing it straight away and an
+"Action needed on phone" box under the battery says what to do:
 
 - **iPhone:** the Pi runs `idevicepair pair`, which shows **Trust This Computer** on the phone.
   Unlock it, tap Trust and enter the passcode. The Pi retries every 2 s, so pairing finishes and
@@ -106,18 +107,15 @@ iPhone ProductType (e.g. `iPhone13,2`) or the Android model (e.g. `SM-T500`).
 All three come from one power figure. While the crank is turning and power is 0 W, the
 Fig. 2 caption says why in red, and the terminal prints the same reason:
 
-- **"no phone connected over USB":** the Pi doesn't see the phone right now. The device and
-  battery can still be on screen, because they're held through dropouts.
 - **"crank not turning":** the AS5600 reports no rotation.
 - **"crank below cutoff_rpm":** only if you set `power.model.cutoff_rpm` above 0 in
   `config.json`. It used to default to 45; the default is now 0 (no cutoff).
-- **"INA219 measures no current" / "sees no voltage":** only with `power.source: "ina219"`.
 
 ## Battery level troubleshooting
 
 Run `python3 battery.py` on the Pi, as the same user that runs `usb-reading.py`. It checks each
 step (tool installed, phone visible, paired or authorized, battery readable) and says which one
-fails. The dashboard shows the same reason in the status line under the readouts, prefixed `BATTERY ·`.
+fails. The dashboard shows the same reason in a box under the battery (Fig. 4).
 
 - **iPhone:** `sudo apt install usbmuxd libimobiledevice-utils`, unlock the phone, run
   `idevicepair pair`, and tap **Trust**. `idevicepair validate` should then say SUCCESS.
@@ -134,15 +132,11 @@ device is gone.
 
 ## Accuracy
 
-**Power is estimated until you add an INA219.** The AS5600 measures rotation only, not
-voltage or current. By default `power.py` estimates power as
+**Power is always estimated from RPM.** The AS5600 measures rotation only, not
+voltage or current, so `power.py` estimates power as
 `watts_at_ref × (rpm / ref_rpm)²` (`cutoff_rpm` can set a minimum speed; 0 = none). The page labels these values
 "EST." To calibrate, crank steadily with a USB meter inline, note the meter's reading and the
 RPM shown on the page, and enter both in `config.json`.
-
-To measure power instead, wire an INA219 in series with VBUS (see the header of `power.py`) and set
-`"power": {"source": "ina219"}`. Its default address, 0x40, is the same as the AS5600L's. If you
-have that sensor variant, bridge A0 on the INA219 to move it to 0x41.
 
 **Battery % comes from the phone, not the generator.** If pairing hasn't been done, or the
 phone is locked, Fig. 4 shows "battery not readable" and the bar stays empty.
