@@ -162,6 +162,9 @@
     $('x2').textContent = '−' + (win * 0.5);
     $('x3').textContent = '−' + (win * 0.25);
     $('pwr-max').textContent = cfg.power_axis_max_w.toFixed(1);
+    // Fig. 4 is the last figure, so hiding it leaves Figs. 1-3 numbered as they are.
+    // With it gone, Fig. 1 and Fig. 2 (flex: 999) take the whole row.
+    $('fig-batt').hidden = !!cfg.hide_battery_figure;
   }
 
   // ---- render ---------------------------------------------------------------

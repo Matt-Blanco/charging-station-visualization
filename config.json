@@ -10,6 +10,7 @@
   "idle_seconds": 3,
   "rpm_axis_max": 140,
   "power_axis_max_w": 1.0,
+  "hide_battery_figure": true,
 
   "power": {
     "source": "model",

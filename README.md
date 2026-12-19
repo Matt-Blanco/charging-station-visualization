@@ -66,7 +66,7 @@ To test without the rig, run `./run.sh --mock`. It uses a simulated crank and a 
 | Fig. 1 crank speed | `rpm` from `/api/as5600/history`, last 30 s |
 | Fig. 2 power | `power.py` for each sample, from RPM only (it doesn't drop to 0 W when the phone briefly leaves USB) |
 | Fig. 3 encoder | `current.angle`, `total_revs`, `magnet`; the needle is interpolated between polls using RPM |
-| Fig. 4 battery | Last battery % the phone reported, plus the energy delivered since then, so the bar moves between whole-percent updates |
+| Fig. 4 battery | Last battery % the phone reported, plus the energy delivered since then, so the bar moves between whole-percent updates. Set `"hide_battery_figure": true` in `config.json` to hide it; Figs. 1 and 2 then take the full width |
 | Hatched projection | Mean power over the window × 30 min × `charge_efficiency` ÷ battery Wh |
 | Energy Generated | Power integrated over each sample interval since the crank started turning |
 | Table A | `devices.json` lookup + VBUS/current from `power.py` |

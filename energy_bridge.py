@@ -485,6 +485,7 @@ class Bridge(object):
                 "dropout_rpm": self.cfg.get("dropout_rpm", 45),
                 "rpm_axis_max": self.cfg.get("rpm_axis_max", 140),
                 "power_axis_max_w": self.cfg.get("power_axis_max_w", 1.0),
+                "hide_battery_figure": bool(self.cfg.get("hide_battery_figure", False)),
                 "gear_ratio": self.cfg.get("gear_ratio", 5.6),
             },
         }

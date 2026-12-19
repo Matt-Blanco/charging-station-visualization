@@ -53,6 +53,7 @@ body { color: var(--ink); font-family: 'Open Sans', sans-serif; font-size: 13px;
 .fig { margin: 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .fig-speed { flex: 999 1 640px; }
 .fig-batt { flex: 1 1 300px; gap: 12px; }
+.fig[hidden] { display: none; }
 .cap { border-bottom: 1px dotted var(--muted); padding-bottom: 6px; }
 .cap.stack { display: flex; flex-direction: column; gap: 4px; }
 .cap.stack .muted { font-size: 12px; }
