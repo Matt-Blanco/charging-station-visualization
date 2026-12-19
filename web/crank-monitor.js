@@ -66,7 +66,7 @@
     }
     el.innerHTML = '<span class="alert-icon">' + ICONS[a.level] + '</span><div class="alert-body">' +
       '<div class="alert-title">' + esc(a.title) + '</div>' +
-      (a.detail ? '<div class="alert-detail">' + withCode(a.detail) + '</div>' : '') +
+      (a.detail ? '<div class="alert-detail" title="' + esc(a.detail) + '">' + withCode(a.detail) + '</div>' : '') +
       (a.meta ? '<div class="alert-meta">' + esc(a.meta) + '</div>' : '') + '</div>';
     el.hidden = false;
   }
@@ -76,9 +76,19 @@
     return String(e).replace(/^<urlopen error (.*)>$/, '$1').replace(/\[Errno -?\d+\]\s*/g, '').trim();
   }
 
+  // The phone alert sits under the battery bar. Shorten the bar by the alert's
+  // height so Fig. 4 stays the same height and the page never grows.
+  var BATT_H = 354, BATT_MIN = 200, ALERT_GAP = 12;
+  function fitBattery() {
+    var a = $('phone-alert');
+    var h = a.hidden ? 0 : a.offsetHeight + ALERT_GAP;
+    $('fig-batt').classList.toggle('compact', !a.hidden);
+    $('fig-batt').style.setProperty('--batt-h', Math.max(BATT_MIN, BATT_H - h) + 'px');
+  }
+  window.addEventListener('resize', fitBattery);
+
   var MAGNET_HINT = {
     'no magnet': 'No magnet detected. Check it is fixed to the end of the shaft, centred over the chip.',
-    'too weak': 'Magnet field too weak. Move the magnet closer to the sensor.',
     'too strong': 'Magnet field too strong. Move the magnet farther from the sensor.'
   };
   function encoderAlert(d) {
@@ -94,7 +104,8 @@
                  : 'AS5600 is not answering on I²C. Check the SDA, SCL and power wires.',
                meta: 'AS5600 · ' + addr + ' · speed and angle paused' };
     }
-    if (cur && cur.magnet && cur.magnet !== 'ok') {
+    // "too weak" still reads angles fine on this rig, so it isn't flagged.
+    if (cur && cur.magnet && cur.magnet !== 'ok' && cur.magnet !== 'too weak') {
       return { level: 'error', title: 'Encoder magnet ' + cur.magnet,
                detail: MAGNET_HINT[cur.magnet] || 'Magnet status: ' + cur.magnet + '.',
                meta: 'Angle readings may be wrong' };
@@ -177,6 +188,7 @@
     setAlert('link', null);
     setAlert('enc-alert', encoderAlert(d));
     setAlert('phone-alert', phoneAlert(d));
+    fitBattery();
     $('enc-dial').classList.toggle('stale', !d.reader.ok || !d.sensor.connected);
     $('batt').classList.toggle('stale', !!(d.device.shown && d.device.attached && d.battery_error && d.battery));
 
@@ -249,7 +261,8 @@
     var i2c = (d.sensor.address || '0x36') + ' · ' +
       (!d.sensor.connected ? 'NO RESPONSE' : 'MAGNET ' + String(cur ? cur.magnet : '—').toUpperCase());
     $('i2c').textContent = i2c;
-    $('i2c').style.color = d.sensor.connected && cur && cur.magnet === 'ok' ? INK : WARN;
+    var magnetOk = cur && (cur.magnet === 'ok' || cur.magnet === 'too weak');
+    $('i2c').style.color = d.sensor.connected && magnetOk ? INK : WARN;
   }
 
   // Needle: extrapolate between polls from the latest angle and RPM so the

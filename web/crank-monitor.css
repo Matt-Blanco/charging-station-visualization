@@ -39,8 +39,9 @@ body { color: var(--ink); font-family: 'Open Sans', sans-serif; font-size: 13px;
 
 .page { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; }
 
-/* Readouts */
-.readouts { display: flex; width: 33.333%; min-width: 320px; max-width: 100%; }
+/* Readouts (+ the connection alert to their right) */
+.top { display: flex; align-items: center; gap: 24px; }
+.readouts { display: flex; width: 33.333%; min-width: 320px; max-width: 100%; flex: none; }
 .readout { flex: 1 1 0; min-width: 0; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
 .readout .lbl { font-size: 12px; color: var(--muted); }
 .val { display: flex; align-items: baseline; gap: 6px; }
@@ -58,7 +59,7 @@ body { color: var(--ink); font-family: 'Open Sans', sans-serif; font-size: 13px;
 .cap.stack { display: flex; flex-direction: column; gap: 4px; }
 .cap.stack .muted { font-size: 12px; }
 .cap.right { text-align: right; }
-.cap-sub { margin-top: 6px; }
+.cap-sub { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 svg { width: 100%; height: auto; display: block; }
 .panel svg { width: 120px; flex: none; }
 
@@ -72,13 +73,25 @@ svg { width: 100%; height: auto; display: block; }
 .trace.thin { stroke-width: 1.5; }
 .dot { fill: var(--warn); }
 
-/* Battery */
-.batt-wrap { display: flex; gap: 16px; align-items: stretch; flex: 1; min-height: 340px; }
-/* Label tops = border 2 + padding 4 + 342px inner height x (1 - level) */
-.batt-scale { position: relative; height: 354px; width: 40px; flex: none; font-size: 12px; color: var(--muted); }
+/* Battery. --batt-h is the bar's height; JS shortens it while a phone alert
+   is showing so the alert takes the space and Fig. 4 doesn't grow. */
+.fig-batt { --batt-h: 354px; }
+.batt-wrap { display: flex; gap: 16px; align-items: stretch; flex: 1; min-height: calc(var(--batt-h) - 14px); }
+/* Label tops = border 2 + padding 4 + inner height (--batt-h - 12px) x (1 - level) */
+.batt-scale { position: relative; height: var(--batt-h); width: 40px; flex: none; font-size: 12px; color: var(--muted); }
 .batt-scale span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.batt-scale span:nth-child(1) { top: 6px; }
+.batt-scale span:nth-child(2) { top: calc(6px + (var(--batt-h) - 12px) * .25); }
+.batt-scale span:nth-child(3) { top: calc(6px + (var(--batt-h) - 12px) * .5); }
+.batt-scale span:nth-child(4) { top: calc(6px + (var(--batt-h) - 12px) * .75); }
+.batt-scale span:nth-child(5) { top: calc(var(--batt-h) - 6px); }
+/* While a phone alert shows, the legend tightens to fit the shorter bar; the
+   capacity it drops is also in Table A. */
+.fig-batt.compact #batt-cap { display: none; }
+.fig-batt.compact .legend-items { gap: 8px; }
+.fig-batt.compact .batt-legend { justify-content: flex-end; }
 .batt-col { display: flex; flex-direction: column; align-items: center; width: 120px; }
-.batt { height: 354px; width: 100%; border: 2px solid var(--ink); padding: 4px; display: flex; flex-direction: column-reverse; position: relative; background: var(--bg); }
+.batt { height: var(--batt-h); width: 100%; border: 2px solid var(--ink); padding: 4px; display: flex; flex-direction: column-reverse; position: relative; background: var(--bg); }
 .batt-fill { height: 0; background: var(--warn); flex: none; transition: height .4s ease; }
 .batt-proj { height: 0; border-top: 2px solid var(--warn); flex: none; transition: height .4s ease; }
 .batt-grid { position: absolute; inset: 4px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
@@ -100,7 +113,7 @@ svg { width: 100%; height: auto; display: block; }
 .panel-enc { flex: 1 1 300px; }
 .panel-enc .cap { max-width: 279px; }
 .panel-table { flex: 0 1 420px; margin-left: auto; gap: 8px; }
-.enc { display: flex; gap: 18px; align-items: center; }
+.enc { display: flex; gap: 18px; align-items: center; min-height: 120px; }
 .enc-text { display: flex; flex-direction: column; gap: 4px; line-height: 1.5; font-family: 'Space Mono', monospace; font-size: 12px; }
 .kv { display: grid; grid-template-columns: 120px 1fr; row-gap: 5px; column-gap: 10px; text-align: right; padding-top: 8px; }
 .kv .k { color: var(--muted); text-align: left; }
@@ -132,13 +145,20 @@ svg { width: 100%; height: auto; display: block; }
 .alert.notice .spin { animation: spin 1.4s linear infinite; transform-origin: 8px 8px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .alert.notice .spin { animation: none; } }
-.alert-global { margin: 0 14px 6px; }
-.fig-batt .alert { margin-top: 4px; }
-.panel-enc .alert { max-width: 420px; }
+/* Each alert lives in space that is already there, and is capped so it can't
+   outgrow it: long details are clamped (the full text is in the tooltip). */
+.alert .alert-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.alert-global { flex: 0 1 560px; margin-left: auto; margin-right: 14px; }
+.alert-global .alert-detail { -webkit-line-clamp: 1; }
+.enc .alert { flex: 1 1 240px; max-width: 440px; max-height: 120px; overflow: hidden; }
+.enc .alert .alert-detail, .fig-batt .alert .alert-detail { -webkit-line-clamp: 2; }
 /* Figures whose data is missing or stale are dimmed */
 .stale { opacity: .4; transition: opacity .3s ease; }
 
 @media (max-width: 720px) {
+  .top { flex-wrap: wrap; }
+  .alert-global { margin: 0 14px 6px; flex-basis: 100%; }
+  .enc { flex-wrap: wrap; }
   .readouts { width: 100%; }
   .panel-table { margin-left: 0; flex: 1 1 100%; }
 }

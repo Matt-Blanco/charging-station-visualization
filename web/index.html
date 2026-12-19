@@ -12,6 +12,7 @@
 <div class="crt">
 <main class="page">
 
+  <header class="top">
   <section class="readouts" aria-label="Live readouts">
     <div class="readout">
       <div class="lbl">Energy Generated</div>
@@ -22,7 +23,9 @@
       <div class="val"><span id="elapsed">00:00.0</span></div>
     </div>
   </section>
+  <!-- Sits in the empty space beside the readouts, so it adds no height -->
   <div id="link" class="alert alert-global" role="status" aria-live="polite" hidden></div>
+  </header>
 
   <div class="row">
     <figure class="fig fig-speed">
@@ -71,8 +74,7 @@
       </figcaption>
       <div class="batt-wrap">
         <div class="batt-scale">
-          <span style="top:6px">100 %</span><span style="top:91.5px">75</span><span style="top:177px">50</span>
-          <span style="top:262.5px">25</span><span style="top:348px">0 %</span>
+          <span>100 %</span><span>75</span><span>50</span><span>25</span><span>0 %</span>
         </div>
         <div class="batt-col">
           <div id="batt" class="batt">
@@ -114,8 +116,9 @@
           <div><span class="muted">REV&nbsp;&nbsp;</span><span id="revs">0</span></div>
           <div><span class="muted">I²C&nbsp;&nbsp;</span><span id="i2c">—</span></div>
         </div>
+        <!-- Beside the dial rather than under it, so it adds no height -->
+        <div id="enc-alert" class="alert" role="status" aria-live="polite" hidden></div>
       </div>
-      <div id="enc-alert" class="alert" role="status" aria-live="polite" hidden></div>
     </div>
 
     <div class="panel panel-table">
